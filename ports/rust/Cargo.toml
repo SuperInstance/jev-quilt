@@ -1,8 +1,9 @@
 [package]
 name = "jev-quilt"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
-description = "JEV receipts + floors, exact-rational — Rust port of the jev-quilt contract (JEV-SPEC.md)"
+description = "A moving-average alarm (f64) with an FNV hash-chained log, plus fixture readers from jev-quilt. The log is not tamper-proof"
+repository = "https://github.com/SuperInstance/jev-quilt"
 license = "MIT"
 
 [dependencies]

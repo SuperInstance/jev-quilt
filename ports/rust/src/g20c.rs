@@ -101,12 +101,15 @@ impl Q16 {
     pub fn int(n: i128) -> Self {
         Q16::new(n, 1)
     }
+    #[allow(clippy::should_implement_trait)] // named as in the Python port
     pub fn add(self, o: Q16) -> Q16 {
         Q16::new(self.num * o.den + o.num * self.den, self.den * o.den)
     }
+    #[allow(clippy::should_implement_trait)] // named as in the Python port
     pub fn sub(self, o: Q16) -> Q16 {
         Q16::new(self.num * o.den - o.num * self.den, self.den * o.den)
     }
+    #[allow(clippy::should_implement_trait)] // named as in the Python port
     pub fn mul(self, o: Q16) -> Q16 {
         Q16::new(self.num * o.num, self.den * o.den)
     }
@@ -239,7 +242,7 @@ pub fn swarm_drift(
         .iter()
         .zip(surprises.iter())
         .map(|((name, val, _mag), s)| {
-            let drifting = f.map_or(false, |fl| s.gt(fl));
+            let drifting = f.is_some_and(|fl| s.gt(fl));
             (name.clone(), val.clone(), drifting)
         })
         .collect()
