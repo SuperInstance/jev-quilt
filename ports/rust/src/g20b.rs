@@ -320,7 +320,10 @@ pub fn commons_tombstone_leaf(key: &str, answer: &str) -> [u8; 32] {
 /// fixture exports both pre-sorted (mirroring `Commons.root()`'s own
 /// contract: it sorts before rooting so a builder can hand leaves in in
 /// any order and still land on the one canonical root).
-pub fn commons_root(deposits: &[(String, String, i64)], tombstones: &[(String, String)]) -> [u8; 32] {
+pub fn commons_root(
+    deposits: &[(String, String, i64)],
+    tombstones: &[(String, String)],
+) -> [u8; 32] {
     let mut leaves: Vec<[u8; 32]> = deposits
         .iter()
         .map(|(k, a, w)| commons_leaf(k, a, *w))
@@ -340,8 +343,7 @@ mod tests {
     use super::*;
     use crate::minijson::parse;
 
-    const VECTORS_JSON: &str =
-        include_str!("../../../vectors/g20b_second_reader_vectors.json");
+    const VECTORS_JSON: &str = include_str!("../../../vectors/g20b_second_reader_vectors.json");
 
     fn load() -> Json {
         parse(VECTORS_JSON).expect("vectors JSON must parse")
@@ -403,8 +405,14 @@ mod tests {
             let expected = e.get("expected").unwrap();
             let state_hash = sha256_of_dict(e.get("state").unwrap());
             let delta_hash = sha256_of_dict(e.get("delta").unwrap());
-            assert_eq!(state_hash, expected.get("state_hash").unwrap().as_str().unwrap());
-            assert_eq!(delta_hash, expected.get("delta_hash").unwrap().as_str().unwrap());
+            assert_eq!(
+                state_hash,
+                expected.get("state_hash").unwrap().as_str().unwrap()
+            );
+            assert_eq!(
+                delta_hash,
+                expected.get("delta_hash").unwrap().as_str().unwrap()
+            );
 
             let payload_full = canonical_json_dict(&obj_fields(e.get("payload").unwrap()));
             let residue = truncate_200(&payload_full);
@@ -431,8 +439,20 @@ mod tests {
             );
             let decision_kind = e.get("decision_kind").unwrap().as_str().unwrap();
             let tick = e.get("tick").unwrap().as_i64().unwrap();
-            let sha = receipt_sha(tick, &state_hash, &delta_hash, decision_kind, &payload_hash, &db);
-            assert_eq!(sha, expected.get("sha").unwrap().as_str().unwrap(), "Receipt.sha() diverged at tick {}", tick);
+            let sha = receipt_sha(
+                tick,
+                &state_hash,
+                &delta_hash,
+                decision_kind,
+                &payload_hash,
+                &db,
+            );
+            assert_eq!(
+                sha,
+                expected.get("sha").unwrap().as_str().unwrap(),
+                "Receipt.sha() diverged at tick {}",
+                tick
+            );
             shas.push(sha);
         }
 
@@ -508,7 +528,10 @@ mod tests {
             .iter()
             .map(|pair| {
                 let a = pair.as_arr().unwrap();
-                (a[0].as_str().unwrap().to_string(), a[1].as_str().unwrap().to_string())
+                (
+                    a[0].as_str().unwrap().to_string(),
+                    a[1].as_str().unwrap().to_string(),
+                )
             })
             .collect();
         let expected = commons.get("expected_root_hex").unwrap().as_str().unwrap();
@@ -523,15 +546,30 @@ mod tests {
         let v = load();
         let pins = v.get("pins").unwrap();
         assert_eq!(
-            v.get("orgbook").unwrap().get("expected_chain").unwrap().as_str().unwrap(),
+            v.get("orgbook")
+                .unwrap()
+                .get("expected_chain")
+                .unwrap()
+                .as_str()
+                .unwrap(),
             pins.get("chain").unwrap().as_str().unwrap()
         );
         assert_eq!(
-            v.get("decisions_digest").unwrap().get("expected").unwrap().as_str().unwrap(),
+            v.get("decisions_digest")
+                .unwrap()
+                .get("expected")
+                .unwrap()
+                .as_str()
+                .unwrap(),
             pins.get("decisions_digest").unwrap().as_str().unwrap()
         );
         assert_eq!(
-            v.get("commons").unwrap().get("expected_root_hex").unwrap().as_str().unwrap(),
+            v.get("commons")
+                .unwrap()
+                .get("expected_root_hex")
+                .unwrap()
+                .as_str()
+                .unwrap(),
             pins.get("commons_root").unwrap().as_str().unwrap()
         );
     }

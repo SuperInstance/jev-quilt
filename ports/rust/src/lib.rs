@@ -30,7 +30,10 @@ pub struct ReceiptChain {
 impl ReceiptChain {
     pub fn book(&mut self, kind: &str, payload: &str) -> String {
         let body = format!("{{\"kind\":\"{kind}\",\"payload\":{payload}}}");
-        let parent = self.entries.last().map(|e| e.0.clone())
+        let parent = self
+            .entries
+            .last()
+            .map(|e| e.0.clone())
             .unwrap_or_else(|| "0".repeat(64));
         let mut h = fnv1a(&format!("{parent}{body}"));
         h = fnv1a(&format!("{h:016x}"));
@@ -39,26 +42,44 @@ impl ReceiptChain {
         hash
     }
     pub fn verify(&self) -> bool {
-        self.entries.iter().enumerate().all(|(i, (hash, parent, body))| {
-            let want_parent = if i == 0 { "0".repeat(64) }
-                else { self.entries[i - 1].0.clone() };
-            if *parent != want_parent { return false; }
-            let h = fnv1a(&format!("{parent}{body}"));
-            *hash == format!("{:016x}", fnv1a(&format!("{h:016x}")))
-        })
+        self.entries
+            .iter()
+            .enumerate()
+            .all(|(i, (hash, parent, body))| {
+                let want_parent = if i == 0 {
+                    "0".repeat(64)
+                } else {
+                    self.entries[i - 1].0.clone()
+                };
+                if *parent != want_parent {
+                    return false;
+                }
+                let h = fnv1a(&format!("{parent}{body}"));
+                *hash == format!("{:016x}", fnv1a(&format!("{h:016x}")))
+            })
     }
 }
 
 /// Mean-window predictor + floor; books every observation.
 pub struct JevCell {
-    pub name: String, pub window: usize, pub floor: f64,
-    pub chain: ReceiptChain, pub hist: Vec<f64>, pub alarms: Vec<u64>,
+    pub name: String,
+    pub window: usize,
+    pub floor: f64,
+    pub chain: ReceiptChain,
+    pub hist: Vec<f64>,
+    pub alarms: Vec<u64>,
 }
 
 impl JevCell {
     pub fn new(name: &str, window: usize, floor: f64) -> Self {
-        Self { name: name.into(), window, floor,
-               chain: ReceiptChain::default(), hist: vec![], alarms: vec![] }
+        Self {
+            name: name.into(),
+            window,
+            floor,
+            chain: ReceiptChain::default(),
+            hist: vec![],
+            alarms: vec![],
+        }
     }
     pub fn observe(&mut self, t: u64, value: f64) -> bool {
         let mut alarmed = false;
@@ -71,9 +92,13 @@ impl JevCell {
             }
         }
         self.hist.push(value);
-        self.chain.book(if alarmed { "jev.alarm" } else { "jev.reading" },
-            &format!("{{\"cell\":\"{}\",\"t\":{t},\"value\":{value},\"alarmed\":{alarmed}}}",
-                     self.name));
+        self.chain.book(
+            if alarmed { "jev.alarm" } else { "jev.reading" },
+            &format!(
+                "{{\"cell\":\"{}\",\"t\":{t},\"value\":{value},\"alarmed\":{alarmed}}}",
+                self.name
+            ),
+        );
         alarmed
     }
 }
@@ -82,9 +107,13 @@ impl JevCell {
 mod tests {
     use super::*;
     #[test]
-    fn pin_cafe() { assert_eq!(fnv1a("café Δ 日本語"), PIN_CAFE); }
+    fn pin_cafe() {
+        assert_eq!(fnv1a("café Δ 日本語"), PIN_CAFE);
+    }
     #[test]
-    fn pin_basis() { assert_eq!(fnv1a(""), BASIS); }
+    fn pin_basis() {
+        assert_eq!(fnv1a(""), BASIS);
+    }
     #[test]
     fn chain_and_tamper() {
         let mut c = ReceiptChain::default();
@@ -99,9 +128,14 @@ mod tests {
         let mut cell = JevCell::new("k", 8, 0.08);
         let mut first = None;
         for t in 0..40u64 {
-            let v = if t >= 20 { 0.6 + 0.01 * (t - 20) as f64 }
-                    else { 0.05 + 0.005 * (t as f64).sin() };
-            if cell.observe(t, v) && first.is_none() { first = Some(t); }
+            let v = if t >= 20 {
+                0.6 + 0.01 * (t - 20) as f64
+            } else {
+                0.05 + 0.005 * (t as f64).sin()
+            };
+            if cell.observe(t, v) && first.is_none() {
+                first = Some(t);
+            }
         }
         assert_eq!(first, Some(20));
         assert!(cell.chain.verify());

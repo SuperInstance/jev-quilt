@@ -125,8 +125,16 @@ pub fn surprise(outcome: Q16, predicted: Q16) -> Q16 {
 /// (`diploma.parse_floor`).
 pub fn parse_floor(s: &str) -> Q16 {
     let mut parts = s.splitn(2, '/');
-    let n: i128 = parts.next().unwrap().parse().expect("parse_floor: bad numerator");
-    let d: i128 = parts.next().unwrap().parse().expect("parse_floor: bad denominator");
+    let n: i128 = parts
+        .next()
+        .unwrap()
+        .parse()
+        .expect("parse_floor: bad numerator");
+    let d: i128 = parts
+        .next()
+        .unwrap()
+        .parse()
+        .expect("parse_floor: bad denominator");
     Q16::new(n, d)
 }
 
@@ -160,7 +168,11 @@ impl CalibratedFloor {
             .fold(Q16::int(0), |a, &b| a.add(b))
             .mul(Q16::new(1, self.k as i128));
         let f = mean.mul(self.slack);
-        Some(if f.gt(self.floor_min) { f } else { self.floor_min })
+        Some(if f.gt(self.floor_min) {
+            f
+        } else {
+            self.floor_min
+        })
     }
     pub fn update(&mut self, s: Q16) {
         self.window.push(s);
@@ -181,7 +193,10 @@ pub type JudgedReading = (String, String, bool);
 /// it, the WHOLE set folded into `cal` before anyone is judged against the
 /// resulting floor. Returns witnesses sorted by name (matching `sorted
 /// (raw.keys())`/`names` in both `claim.py` and `attest.py`).
-pub fn swarm_drift(witnesses: &[(String, String, Q16)], cal: &mut CalibratedFloor) -> Vec<JudgedReading> {
+pub fn swarm_drift(
+    witnesses: &[(String, String, Q16)],
+    cal: &mut CalibratedFloor,
+) -> Vec<JudgedReading> {
     if witnesses.is_empty() {
         return Vec::new();
     }
@@ -201,13 +216,20 @@ pub fn swarm_drift(witnesses: &[(String, String, Q16)], cal: &mut CalibratedFloo
         .unwrap()
         .to_string();
 
-    let agreeing: Vec<Q16> = sorted.iter().filter(|(_, v, _)| *v == modal).map(|(_, _, m)| *m).collect();
+    let agreeing: Vec<Q16> = sorted
+        .iter()
+        .filter(|(_, v, _)| *v == modal)
+        .map(|(_, _, m)| *m)
+        .collect();
     let consensus_mag = agreeing
         .iter()
         .fold(Q16::int(0), |a, &b| a.add(b))
         .mul(Q16::new(1, agreeing.len() as i128));
 
-    let surprises: Vec<Q16> = sorted.iter().map(|(_, _, m)| surprise(*m, consensus_mag)).collect();
+    let surprises: Vec<Q16> = sorted
+        .iter()
+        .map(|(_, _, m)| surprise(*m, consensus_mag))
+        .collect();
     for s in &surprises {
         cal.update(*s);
     }
@@ -277,7 +299,10 @@ pub fn attestation_root(
 ) -> [u8; 32] {
     let mut sorted = readings.to_vec();
     sorted.sort_by(|a, b| a.0.cmp(&b.0));
-    let mut leaves: Vec<[u8; 32]> = sorted.iter().map(|(w, v, d)| attestation_leaf(w, v, *d)).collect();
+    let mut leaves: Vec<[u8; 32]> = sorted
+        .iter()
+        .map(|(w, v, d)| attestation_leaf(w, v, *d))
+        .collect();
     let meta = sha256(
         format!(
             "__meta__\u{1f}{}\u{1f}{}\u{1f}{}",
@@ -323,7 +348,8 @@ pub fn admit(
         .iter()
         .filter(|(w, _, _)| *trust.get(w).unwrap_or(&0) > 0)
         .collect();
-    let trust_passed_ids: BTreeSet<String> = trust_passed.iter().map(|(w, _, _)| w.clone()).collect();
+    let trust_passed_ids: BTreeSet<String> =
+        trust_passed.iter().map(|(w, _, _)| w.clone()).collect();
     let trust_dropped: BTreeSet<String> = all_ids.difference(&trust_passed_ids).cloned().collect();
 
     let witnesses_for_drift: Vec<(String, String, Q16)> = trust_passed
@@ -336,7 +362,11 @@ pub fn admit(
         })
         .collect();
     let judged = swarm_drift(&witnesses_for_drift, cal);
-    let drift_dropped: BTreeSet<String> = judged.iter().filter(|(_, _, d)| *d).map(|(w, _, _)| w.clone()).collect();
+    let drift_dropped: BTreeSet<String> = judged
+        .iter()
+        .filter(|(_, _, d)| *d)
+        .map(|(w, _, _)| w.clone())
+        .collect();
 
     let trusted: Vec<&JudgedReading> = trust_passed
         .iter()
@@ -398,25 +428,35 @@ impl CommonsBuilder {
         if weight <= 0 {
             return;
         }
-        *self.weights.entry((key.to_string(), answer.to_string())).or_insert(0) += weight;
+        *self
+            .weights
+            .entry((key.to_string(), answer.to_string()))
+            .or_insert(0) += weight;
     }
     /// The `Schoolhouse.enroll` bridge in one call: deposits iff the
     /// admission conferred, at `weight = len(admission.trusted)`.
     pub fn enroll(&mut self, key: &str, admission: &Admission) {
         if admission.conferred {
-            let answer = admission.value.as_ref().expect("conferred admission always carries a value");
+            let answer = admission
+                .value
+                .as_ref()
+                .expect("conferred admission always carries a value");
             self.deposit(key, answer, admission.trusted.len() as i64);
         }
     }
     /// `Commons.forget`: deletes the live weight, books the tombstone.
     pub fn forget(&mut self, key: &str, answer: &str) {
         self.weights.remove(&(key.to_string(), answer.to_string()));
-        self.tombstones.insert((key.to_string(), answer.to_string()));
+        self.tombstones
+            .insert((key.to_string(), answer.to_string()));
     }
     /// `Commons.deposits()`: canonical `(key, answer)` order — `BTreeMap`
     /// iteration is already exactly that order.
     pub fn deposits(&self) -> Vec<(String, String, i64)> {
-        self.weights.iter().map(|((k, a), w)| (k.clone(), a.clone(), *w)).collect()
+        self.weights
+            .iter()
+            .map(|((k, a), w)| (k.clone(), a.clone(), *w))
+            .collect()
     }
     pub fn tombstones(&self) -> Vec<(String, String)> {
         self.tombstones.iter().cloned().collect()
@@ -440,11 +480,18 @@ mod tests {
     }
 
     fn q16_from(j: &Json) -> Q16 {
-        Q16::new(j.get("num").unwrap().as_i64().unwrap() as i128, j.get("den").unwrap().as_i64().unwrap() as i128)
+        Q16::new(
+            j.get("num").unwrap().as_i64().unwrap() as i128,
+            j.get("den").unwrap().as_i64().unwrap() as i128,
+        )
     }
 
     fn str_list(j: &Json) -> Vec<String> {
-        j.as_arr().unwrap().iter().map(|s| s.as_str().unwrap().to_string()).collect()
+        j.as_arr()
+            .unwrap()
+            .iter()
+            .map(|s| s.as_str().unwrap().to_string())
+            .collect()
     }
 
     /// A question's raw (name, value, magnitude) witness triples, sorted.
@@ -510,13 +557,27 @@ mod tests {
             let mut cal = CalibratedFloor::new(floor_k);
             let judged = swarm_drift(&witnesses, &mut cal);
 
-            let expected_readings = q.get("expected").unwrap().get("claim_readings").unwrap().as_arr().unwrap();
+            let expected_readings = q
+                .get("expected")
+                .unwrap()
+                .get("claim_readings")
+                .unwrap()
+                .as_arr()
+                .unwrap();
             assert_eq!(judged.len(), expected_readings.len());
             for exp in expected_readings {
                 let w = exp.get("witness").unwrap().as_str().unwrap();
                 let got = judged.iter().find(|(n, _, _)| n == w).unwrap();
-                assert_eq!(got.1, exp.get("value").unwrap().as_str().unwrap(), "value mismatch for {w}");
-                assert_eq!(got.2, exp.get("drifting").unwrap().as_bool().unwrap(), "drifting mismatch for {w}");
+                assert_eq!(
+                    got.1,
+                    exp.get("value").unwrap().as_str().unwrap(),
+                    "value mismatch for {w}"
+                );
+                assert_eq!(
+                    got.2,
+                    exp.get("drifting").unwrap().as_bool().unwrap(),
+                    "drifting mismatch for {w}"
+                );
             }
 
             let consensus = claim_consensus(&judged, claim_quorum);
@@ -553,7 +614,12 @@ mod tests {
             let earned_floor = att.get("earned_floor").unwrap().as_str();
 
             let root = attestation_root(&readings, consensus, quorum, earned_floor);
-            assert_eq!(hex32(&root), att.get("root").unwrap().as_str().unwrap(), "question {:?}", q.get("key"));
+            assert_eq!(
+                hex32(&root),
+                att.get("root").unwrap().as_str().unwrap(),
+                "question {:?}",
+                q.get("key")
+            );
 
             // canonical bytes must be non-empty and deterministic under
             // re-sorting (a cheap smoke check the byte layout is stable).
@@ -561,7 +627,10 @@ mod tests {
             let mut shuffled = readings.clone();
             shuffled.reverse();
             let bytes2 = canonical_attestation_bytes(&shuffled, consensus, quorum, earned_floor);
-            assert_eq!(bytes1, bytes2, "canonical bytes must not depend on input order");
+            assert_eq!(
+                bytes1, bytes2,
+                "canonical bytes must not depend on input order"
+            );
         }
     }
 
@@ -570,7 +639,8 @@ mod tests {
         let v = load();
         for q in v.get("questions").unwrap().as_arr().unwrap() {
             let witnesses = witnesses_of(q);
-            let magnitudes: BTreeMap<String, Q16> = witnesses.iter().map(|(n, _, m)| (n.clone(), *m)).collect();
+            let magnitudes: BTreeMap<String, Q16> =
+                witnesses.iter().map(|(n, _, m)| (n.clone(), *m)).collect();
             let trust = trust_of(q);
             let floor_k = q.get("floor_k").unwrap().as_i64().unwrap() as usize;
             let admit_quorum = q.get("admit_quorum").unwrap().as_i64().unwrap() as usize;
@@ -593,13 +663,35 @@ mod tests {
             let earned_floor = att.get("earned_floor").unwrap().as_str();
 
             let mut cal = CalibratedFloor::new(floor_k);
-            let admission = admit(&all_readings, &trust, admit_quorum, &magnitudes, &mut cal, earned_floor, "CONFIRM");
+            let admission = admit(
+                &all_readings,
+                &trust,
+                admit_quorum,
+                &magnitudes,
+                &mut cal,
+                earned_floor,
+                "CONFIRM",
+            );
 
             let exp = q.get("expected").unwrap().get("admission").unwrap();
-            assert_eq!(admission.conferred, exp.get("conferred").unwrap().as_bool().unwrap(), "key {:?}", q.get("key"));
-            assert_eq!(admission.verdict, exp.get("verdict").unwrap().as_str().unwrap());
-            assert_eq!(admission.value.as_deref(), exp.get("value").unwrap().as_str());
-            assert_eq!(admission.reason.as_deref(), exp.get("reason").unwrap().as_str());
+            assert_eq!(
+                admission.conferred,
+                exp.get("conferred").unwrap().as_bool().unwrap(),
+                "key {:?}",
+                q.get("key")
+            );
+            assert_eq!(
+                admission.verdict,
+                exp.get("verdict").unwrap().as_str().unwrap()
+            );
+            assert_eq!(
+                admission.value.as_deref(),
+                exp.get("value").unwrap().as_str()
+            );
+            assert_eq!(
+                admission.reason.as_deref(),
+                exp.get("reason").unwrap().as_str()
+            );
             assert_eq!(admission.trusted, str_list(exp.get("trusted").unwrap()));
             assert_eq!(admission.dropped, str_list(exp.get("dropped").unwrap()));
         }
@@ -616,7 +708,8 @@ mod tests {
         for q in v.get("questions").unwrap().as_arr().unwrap() {
             let key = q.get("key").unwrap().as_str().unwrap();
             let witnesses = witnesses_of(q);
-            let magnitudes: BTreeMap<String, Q16> = witnesses.iter().map(|(n, _, m)| (n.clone(), *m)).collect();
+            let magnitudes: BTreeMap<String, Q16> =
+                witnesses.iter().map(|(n, _, m)| (n.clone(), *m)).collect();
             let trust = trust_of(q);
             let floor_k = q.get("floor_k").unwrap().as_i64().unwrap() as usize;
             let claim_quorum = q.get("claim_quorum").unwrap().as_i64().unwrap() as usize;
@@ -634,7 +727,15 @@ mod tests {
 
             // recipient side: admit, under the recipient's OWN trust/quorum/floor.
             let mut recipient_cal = CalibratedFloor::new(floor_k);
-            let admission = admit(&claim_readings, &trust, admit_quorum, &magnitudes, &mut recipient_cal, None, "CONFIRM");
+            let admission = admit(
+                &claim_readings,
+                &trust,
+                admit_quorum,
+                &magnitudes,
+                &mut recipient_cal,
+                None,
+                "CONFIRM",
+            );
 
             // the ONE bridge: a conferred admission becomes a commons deposit.
             commons.enroll(key, &admission);
@@ -673,14 +774,31 @@ mod tests {
             .iter()
             .map(|pair| {
                 let a = pair.as_arr().unwrap();
-                (a[0].as_str().unwrap().to_string(), a[1].as_str().unwrap().to_string())
+                (
+                    a[0].as_str().unwrap().to_string(),
+                    a[1].as_str().unwrap().to_string(),
+                )
             })
             .collect();
         assert_eq!(commons.tombstones(), expected_tombstones);
 
-        let expected_root = v.get("commons").unwrap().get("expected_root_hex").unwrap().as_str().unwrap();
+        let expected_root = v
+            .get("commons")
+            .unwrap()
+            .get("expected_root_hex")
+            .unwrap()
+            .as_str()
+            .unwrap();
         assert_eq!(hex32(&commons.root()), expected_root);
-        assert_eq!(hex32(&commons.root()), v.get("pins").unwrap().get("commons_root").unwrap().as_str().unwrap());
+        assert_eq!(
+            hex32(&commons.root()),
+            v.get("pins")
+                .unwrap()
+                .get("commons_root")
+                .unwrap()
+                .as_str()
+                .unwrap()
+        );
     }
 
     /// Negative control: tampering one witness's magnitude BEFORE deriving
@@ -704,11 +822,20 @@ mod tests {
 
         // real weight for this question alone: 5 trusted (n0 dropped by drift).
         let real_weight = {
-            let magnitudes: BTreeMap<String, Q16> = witnesses.iter().map(|(n, _, m)| (n.clone(), *m)).collect();
+            let magnitudes: BTreeMap<String, Q16> =
+                witnesses.iter().map(|(n, _, m)| (n.clone(), *m)).collect();
             let mut cal = CalibratedFloor::new(floor_k);
             let claim_readings = swarm_drift(&witnesses, &mut cal);
             let mut rcal = CalibratedFloor::new(floor_k);
-            let admission = admit(&claim_readings, &trust, admit_quorum, &magnitudes, &mut rcal, None, "CONFIRM");
+            let admission = admit(
+                &claim_readings,
+                &trust,
+                admit_quorum,
+                &magnitudes,
+                &mut rcal,
+                None,
+                "CONFIRM",
+            );
             admission.trusted.len()
         };
         assert_eq!(real_weight, 5);
@@ -721,11 +848,20 @@ mod tests {
                 w.2 = Q16::int(500);
             }
         }
-        let magnitudes: BTreeMap<String, Q16> = witnesses.iter().map(|(n, _, m)| (n.clone(), *m)).collect();
+        let magnitudes: BTreeMap<String, Q16> =
+            witnesses.iter().map(|(n, _, m)| (n.clone(), *m)).collect();
         let mut cal = CalibratedFloor::new(floor_k);
         let claim_readings = swarm_drift(&witnesses, &mut cal);
         let mut rcal = CalibratedFloor::new(floor_k);
-        let tampered_admission = admit(&claim_readings, &trust, admit_quorum, &magnitudes, &mut rcal, None, "CONFIRM");
+        let tampered_admission = admit(
+            &claim_readings,
+            &trust,
+            admit_quorum,
+            &magnitudes,
+            &mut rcal,
+            None,
+            "CONFIRM",
+        );
 
         assert_ne!(
             tampered_admission.trusted.len(),
