@@ -25,10 +25,14 @@ fn main() {
     for (s, expected) in &vectors {
         let actual = fnv1a_64(s);
         let pass = actual == *expected;
-        if !pass { all_pass = false; }
+        if !pass {
+            all_pass = false;
+        }
         let marker = if pass { "✓" } else { "✗" };
-        println!("  {} {:40?}  expected=0x{:016x}  actual=0x{:016x}",
-            marker, s, expected, actual);
+        println!(
+            "  {} {:40?}  expected=0x{:016x}  actual=0x{:016x}",
+            marker, s, expected, actual
+        );
     }
     println!("\nResult: {}", if all_pass { "ALL PASS" } else { "FAIL" });
 }
