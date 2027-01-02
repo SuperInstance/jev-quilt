@@ -13,6 +13,9 @@
 
 > Sibling of the quilt polyformalism (quilt-studio, twist-engine, tidepool). Cousin of TypeSafe's Jev and the openJEV ecosystem (SemIf, openjev, jevlike, NanoJev). This repo is the **fleet's own angle**: the cell is the unit, the quilt kernel is the spine, the bookkeeper is the memory.
 
+**Want just the alarm, in Rust?** [`ports/rust`](./ports/rust/) is a small crate, `jev-quilt`, with a
+quick start: it raises an alarm when a reading strays from its recent average.
+
 ## What you can see — the canon in pictures
 
 The 14 images in [`assets/`](./assets/) are the doctrine made visible. Each one was brewed from a single paragraph — `quilt-brewer` for the recipes, FLUX-2 + Qwen + Bria + nano-banana for the rendering. They sit at the top of the README because a picture is worth a thousand receipts.
